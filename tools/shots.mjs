@@ -1,0 +1,31 @@
+// Plays the game with the built-in pilot and takes a picture at each moment worth looking at.
+import { mkdirSync } from 'node:fs';
+import { lock, open, unlock } from './browser.mjs';
+const [out = 'test-results/shots', size = '1920x1080', only] = process.argv.slice(2);
+const [width, height] = size.split('x').map(Number);
+mkdirSync(out, { recursive: true });
+await lock('screenshots');
+const { browser, page, problems } = await open({ width, height });
+const until = async (name, test, max = 60) => {
+  const s = await page.evaluate(([test, max]) => { const f = new Function('s', 'return ' + test); let t = 0; while (!f(booth.sim) && t < max) { booth.advance(1/30, 'pilot'); t += 1/30; } booth.advance(1/60, 'pilot'); return booth.state(); }, [test, max]);
+  if (!only || name.includes(only)) await page.screenshot({ path: `${out}/${name}.png` });
+  console.log(name.padEnd(16), s.act, s.prompt, s.played + ' s', s.draws + ' draws', Math.round(s.triangles/1000) + 'k');
+};
+await until('00-attract', 's.t > 6');
+await page.evaluate(() => booth.sim.press());
+await until('01-first', 's.t > .8');
+await until('02-steer', 's.crane.tip > -1');
+await until('03-lower', "s.prompt === 'lower' && s.crane.y < 1");
+await until('04-stop', "s.prompt === 'stop' && s.crane.stopAge > .4");
+await until('05-inhole', "s.crane.y < -2.3 && s.prompt !== 'stop'");
+await until('06-tap', "s.crane.y < -4.0");
+await until('07-landed', "s.crane.down");
+await until('08-grout', "s.act === 'grout' && s.t > 4.4");
+await until('09-pipecard', "s.act === 'pipe'"); await until('10-tilt', "s.act === 'pipe' && s.pipes.drop >= 1");
+await until('11-push', "s.pipes.n === 1 && s.pipes.push > .4"); await until('12-lastpipe', "s.pipes.n === 3");
+await until('13-lock', "s.act === 'electric' && s.card === 0 && s.t > .1");
+await until('14-cable', "s.panel.locked && s.panel.rest <= 0"); await until('15-cable2', "s.panel.n === 2 && s.panel.rest <= 0"); await until('16-power', "s.panel.live");
+await until('17-flush', "s.act === 'flush' && s.t > .1"); await until('18-hop', 's.flushAt > 1.3'); await until('19-pump', 's.flushAt > 4'); await until('20-burp', 's.flushAt > 8.5'); await until('21-works', 's.flushAt > 11');
+await until('22-score', "s.act === 'score' && s.t > 4");
+console.log(problems.length ? problems : 'no errors, nothing fetched');
+await browser.close(); unlock();

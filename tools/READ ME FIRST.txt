@@ -1,0 +1,10 @@
+EASY DOES IT
+
+To start: double-click "Start booth" for Mac or Windows. Keep all the files together.
+To quit: Command-Q on a Mac, Alt+F4 on Windows.
+Louder or quieter: use the computer's own volume.
+Sound off and on: Shift+M.
+Back to START: Shift+R. It also goes back by itself when nobody is playing.
+On Windows, set the screen and sleep timers to Never first.
+
+No internet, no accounts. Nothing about the players is kept.
